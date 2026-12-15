@@ -108,18 +108,18 @@
 
     <!-- Main Workspace -->
     <main id="password-reset" class="flex-1 w-full max-w-xl md:max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-8 md:py-10 space-y-3 sm:space-y-4 min-w-0">
-      <!-- 1. Verifying Link Skeleton State (Shown only while checking an oobCode) -->
+      <!-- 1. Verifying Link Skeleton State (Shown while checking token / oobCode) -->
       <section
         id="verifying-view"
         aria-live="polite"
-        class="hidden w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-5"
+        class="w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-5"
       >
         <div class="space-y-2 min-w-0">
           <h1 class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
             Verifying Reset Link
           </h1>
           <p class="text-sm text-slate-600 leading-relaxed break-words">
-            Checking your one-time password reset code with Firebase Authentication...
+            Checking your secure password reset link...
           </p>
         </div>
         <div class="space-y-4 pt-2 animate-pulse" aria-hidden="true">
@@ -129,11 +129,41 @@
         </div>
       </section>
 
-      <!-- 2. Main "Set a New Password" Form View (Opens directly on normal visits) -->
+      <!-- 1b. Invalid or Expired Token View -->
+      <section
+        id="invalid-token-view"
+        aria-labelledby="invalid-token-heading"
+        role="alert"
+        aria-live="assertive"
+        class="hidden w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-3.5 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <h1 id="invalid-token-heading" class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
+              Reset Link Invalid or Expired
+            </h1>
+            <p id="invalid-token-message" class="text-sm text-slate-700 leading-relaxed break-words">
+              This link is invalid or has expired (15-minute limit).
+            </p>
+            <p class="text-xs text-slate-500 leading-relaxed break-words">
+              Please request a new password reset link to continue.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Main "Set a New Password" Form View (Shown only when reset token is valid) -->
       <section
         id="reset-form-view"
         aria-labelledby="reset-heading"
-        class="w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-8"
+        class="hidden w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-8"
       >
         <div class="mb-4 sm:mb-5 min-w-0">
           <h1 id="reset-heading" class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
@@ -404,6 +434,9 @@
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
       import {
         collection,
+        deleteDoc,
+        doc,
+        getDocFromServer,
         getDocsFromServer,
         getFirestore,
         increment,
@@ -448,7 +481,12 @@
       const MIN_PASSWORD_LENGTH = 6;
       const EMAIL_LOOKUP_DEBOUNCE_MS = 500;
       const FIRESTORE_USER_COLLECTIONS = ["users", "admins"];
+      const RESET_TOKENS_COLLECTION = "reset_tokens";
+      const INVALID_TOKEN_MESSAGE = "This link is invalid or has expired (15-minute limit).";
 
+      let verifiedResetToken = null;
+      let verifiedResetTokenRef = null;
+      let verifiedResetTokenExpiresAt = 0;
       let verifiedOobCode = null;
       let verifiedEmail = null;
       let safeContinueUrl = null;
@@ -459,6 +497,8 @@
 
       // DOM References
       const verifyingView = document.getElementById("verifying-view");
+      const invalidTokenView = document.getElementById("invalid-token-view");
+      const invalidTokenMessage = document.getElementById("invalid-token-message");
       const resetFormView = document.getElementById("reset-form-view");
       const successView = document.getElementById("success-view");
 
@@ -488,11 +528,88 @@
 
       function showOnlyView(viewName) {
         verifyingView.classList.add("hidden");
+        invalidTokenView.classList.add("hidden");
         resetFormView.classList.add("hidden");
         successView.classList.add("hidden");
         if (viewName === "verifying") verifyingView.classList.remove("hidden");
+        if (viewName === "invalid") invalidTokenView.classList.remove("hidden");
         if (viewName === "form") resetFormView.classList.remove("hidden");
         if (viewName === "success") successView.classList.remove("hidden");
+      }
+
+      function showInvalidTokenView(message = INVALID_TOKEN_MESSAGE) {
+        verifiedResetToken = null;
+        verifiedResetTokenRef = null;
+        verifiedResetTokenExpiresAt = 0;
+        if (invalidTokenMessage) {
+          invalidTokenMessage.textContent = message;
+        }
+        setNotice(null, "");
+        showOnlyView("invalid");
+      }
+
+      function parseExpiresAtMs(rawExpiresAt) {
+        if (typeof rawExpiresAt === "number" && Number.isFinite(rawExpiresAt)) {
+          return rawExpiresAt;
+        }
+        if (rawExpiresAt && typeof rawExpiresAt.toMillis === "function") {
+          const ms = rawExpiresAt.toMillis();
+          return typeof ms === "number" && Number.isFinite(ms) ? ms : null;
+        }
+        if (rawExpiresAt && typeof rawExpiresAt.seconds === "number") {
+          const nanos = typeof rawExpiresAt.nanoseconds === "number" ? rawExpiresAt.nanoseconds : 0;
+          return rawExpiresAt.seconds * 1000 + Math.floor(nanos / 1e6);
+        }
+        if (rawExpiresAt instanceof Date) {
+          const ms = rawExpiresAt.getTime();
+          return Number.isFinite(ms) ? ms : null;
+        }
+        if (typeof rawExpiresAt === "string" && rawExpiresAt.trim().length > 0) {
+          const trimmed = rawExpiresAt.trim();
+          const asNum = Number(trimmed);
+          if (Number.isFinite(asNum)) return asNum;
+          const parsedDate = Date.parse(trimmed);
+          if (Number.isFinite(parsedDate)) return parsedDate;
+        }
+        return null;
+      }
+
+      function isValidTokenId(token) {
+        return (
+          typeof token === "string" &&
+          token.length > 0 &&
+          !token.includes("/") &&
+          token !== "." &&
+          token !== ".."
+        );
+      }
+
+      async function verifyResetToken(token) {
+        if (!isValidTokenId(token)) {
+          return { valid: false };
+        }
+
+        const tokenRef = doc(db, RESET_TOKENS_COLLECTION, token);
+        try {
+          const tokenSnap = await getDocFromServer(tokenRef);
+          if (!tokenSnap.exists()) {
+            return { valid: false };
+          }
+          const data = tokenSnap.data() || {};
+          const expiresAtMs = parseExpiresAtMs(data.expiresAt);
+          if (expiresAtMs === null || Date.now() > expiresAtMs) {
+            return { valid: false };
+          }
+          return {
+            valid: true,
+            token,
+            tokenRef,
+            expiresAtMs,
+          };
+        } catch (err) {
+          console.error("Reset token verification failed:", err);
+          return { valid: false };
+        }
       }
 
       const toastContainer = document.getElementById("side-toast-notification");
@@ -890,14 +1007,32 @@
         syncPasswordState();
       });
 
-      // Step 1: Smooth init — open form directly when no oobCode, verify when present
+      // Step 1: Verify 15-minute Firestore reset token first, then run existing init flow
       async function initPasswordReset() {
         const params = new URLSearchParams(window.location.search);
+        const token = (params.get("token") || "").trim();
         const mode = params.get("mode");
         const oobCode = (params.get("oobCode") || "").trim();
         safeContinueUrl = sanitizeContinueUrl(params.get("continueUrl"));
 
         syncPasswordState();
+
+        if (!isValidTokenId(token)) {
+          showInvalidTokenView();
+          return;
+        }
+
+        showOnlyView("verifying");
+
+        const tokenCheck = await verifyResetToken(token);
+        if (!tokenCheck.valid) {
+          showInvalidTokenView();
+          return;
+        }
+
+        verifiedResetToken = tokenCheck.token;
+        verifiedResetTokenRef = tokenCheck.tokenRef;
+        verifiedResetTokenExpiresAt = tokenCheck.expiresAtMs;
 
         if (!oobCode || (mode && mode !== "resetPassword")) {
           applyEmailVerifiedState(false, "");
@@ -910,8 +1045,6 @@
           }
           return;
         }
-
-        showOnlyView("verifying");
 
         try {
           const email = await verifyPasswordResetCode(auth, oobCode);
@@ -1007,6 +1140,15 @@
         newPasswordError.classList.add("hidden");
         confirmPasswordError.classList.add("hidden");
 
+        if (
+          !verifiedResetToken ||
+          !verifiedResetTokenRef ||
+          Date.now() > verifiedResetTokenExpiresAt
+        ) {
+          showInvalidTokenView();
+          return;
+        }
+
         const email = (verifiedEmail || emailInput.value).trim();
         const username = usernameInput.value.trim().toLowerCase();
         const newPassword = newPasswordInput.value;
@@ -1046,6 +1188,12 @@
         syncPasswordState();
 
         try {
+          const liveTokenCheck = await verifyResetToken(verifiedResetToken);
+          if (!liveTokenCheck.valid) {
+            showInvalidTokenView();
+            return;
+          }
+
           let updatedAuthPassword = false;
           let sentResetEmail = false;
 
@@ -1093,11 +1241,24 @@
             sentResetEmail = true;
           }
 
+          const passwordUpdated = updatedFirestoreCount > 0 || updatedAuthPassword;
+
+          if (passwordUpdated && verifiedResetTokenRef) {
+            try {
+              await deleteDoc(verifiedResetTokenRef);
+            } catch (deleteErr) {
+              console.error("Failed to delete used reset token:", deleteErr);
+            }
+            verifiedResetToken = null;
+            verifiedResetTokenRef = null;
+            verifiedResetTokenExpiresAt = 0;
+          }
+
           try {
             await signOut(auth);
           } catch {}
 
-          if (updatedFirestoreCount > 0 || updatedAuthPassword) {
+          if (passwordUpdated) {
             const completedEmail = verifiedEmail || email;
             verifiedOobCode = null;
             newPasswordInput.value = "";
@@ -1253,6 +1414,12 @@
           } catch {}
         }
       })();
+
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+          initPasswordReset();
+        }
+      });
 
       initPasswordReset();
     </script>
