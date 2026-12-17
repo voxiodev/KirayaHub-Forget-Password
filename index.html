@@ -69,6 +69,91 @@
         width: 0;
         height: 0;
       }
+      /* Toast slide-in from right */
+      @keyframes toastSlideInRight {
+        0% {
+          opacity: 0;
+          transform: translateX(24px) scale(0.98);
+        }
+        100% {
+          opacity: 1;
+          transform: translateX(0) scale(1);
+        }
+      }
+      .toast-enter {
+        animation: toastSlideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      @keyframes toastCountdown {
+        from { width: 100%; }
+        to { width: 0%; }
+      }
+      .toast-progress-run {
+        animation: toastCountdown 4s linear forwards;
+      }
+
+      /* Success Checkmark Animations */
+      @keyframes successBadgePop {
+        0% {
+          opacity: 0;
+          transform: scale(0.5);
+        }
+        60% {
+          opacity: 1;
+          transform: scale(1.12);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      @keyframes successRingPulse {
+        0% {
+          opacity: 0.7;
+          transform: scale(0.85);
+        }
+        100% {
+          opacity: 0;
+          transform: scale(1.65);
+        }
+      }
+      @keyframes successStrokeDraw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      .success-badge-animate {
+        animation: successBadgePop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .success-ring-animate {
+        animation: successRingPulse 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+      }
+      .success-circle-path {
+        stroke-dasharray: 66;
+        stroke-dashoffset: 66;
+      }
+      .success-check-path {
+        stroke-dasharray: 20;
+        stroke-dashoffset: 20;
+      }
+      .is-animating .success-circle-path {
+        animation: successStrokeDraw 0.5s cubic-bezier(0.65, 0, 0.45, 1) 0.1s forwards;
+      }
+      .is-animating .success-check-path {
+        animation: successStrokeDraw 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.45s forwards;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast-enter,
+        .success-badge-animate,
+        .success-ring-animate,
+        .is-animating .success-circle-path,
+        .is-animating .success-check-path {
+          animation: none !important;
+          stroke-dashoffset: 0 !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      }
+
       /* Block printing and PDF capture of sensitive form contents */
       @media print {
         html, body { background: #ffffff !important; }
@@ -100,9 +185,6 @@
             class="pointer-events-none absolute left-0 bottom-0 h-[2.5px] w-full rounded-full bg-gradient-to-r from-blue-600 via-fuchsia-500 to-amber-500 opacity-90 transition-opacity duration-200 group-hover:opacity-100"
           ></span>
         </a>
-        <span class="text-xs font-medium text-slate-500 whitespace-nowrap truncate min-w-0">
-          Account Security
-        </span>
       </div>
     </header>
 
@@ -185,14 +267,17 @@
                 name="email"
                 type="email"
                 required
+                readonly
                 aria-required="true"
-                autocomplete="email"
-                placeholder="e.g. aarav@kirayahub.in"
-                class="w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-400 bg-white pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+                aria-readonly="true"
+                tabindex="-1"
+                autocomplete="off"
+                placeholder="Verified email from reset link"
+                class="w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-300 bg-slate-100 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-700 placeholder:font-sans placeholder:text-slate-400 cursor-not-allowed select-none transition-colors focus:outline-none"
               />
               <span
                 id="email-lock-icon"
-                class="hidden pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+                class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                 aria-hidden="true"
               >
                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -210,28 +295,7 @@
             <p id="email-lookup-status" aria-live="polite" class="hidden mt-1.5 text-xs leading-relaxed break-words"></p>
           </div>
 
-          <!-- 2. Username (Auto-filled, View Only) -->
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-1.5">
-              <label for="optional-username" class="block text-sm font-medium text-slate-800 break-words">
-                Username
-              </label>
-            </div>
-            <input
-              id="optional-username"
-              name="username"
-              type="text"
-              readonly
-              aria-readonly="true"
-              autocapitalize="none"
-              spellcheck="false"
-              placeholder="Auto-filled when you enter your email ID"
-              class="w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-300 bg-slate-50 px-3.5 font-mono text-base sm:text-sm text-slate-700 placeholder:font-sans placeholder:text-slate-400 cursor-not-allowed transition-colors focus:outline-none"
-            />
-            <p id="username-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700 leading-relaxed break-words"></p>
-          </div>
-
-          <!-- 3. New Password (Required) -->
+          <!-- 2. New Password (Required) -->
           <div class="min-w-0">
             <label for="new-password" class="block text-sm font-semibold text-slate-900 mb-1.5 break-words">
               New Password<span class="text-red-600 ml-0.5" aria-hidden="true">*</span>
@@ -259,6 +323,26 @@
                 </svg>
               </button>
             </div>
+            <!-- Real-time Password Strength Indicator -->
+            <div id="password-strength-wrap" class="mt-2 space-y-1.5" aria-live="polite">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-slate-500">Password strength</span>
+                <span id="password-strength-label" class="font-medium text-slate-400 transition-colors">Enter a password</span>
+              </div>
+              <div
+                id="password-strength-bar"
+                role="progressbar"
+                aria-label="Password strength"
+                aria-valuemin="0"
+                aria-valuemax="3"
+                aria-valuenow="0"
+                class="grid grid-cols-3 gap-1.5 h-1.5 w-full"
+              >
+                <span id="strength-seg-1" class="h-full rounded-full bg-slate-200 transition-colors duration-200"></span>
+                <span id="strength-seg-2" class="h-full rounded-full bg-slate-200 transition-colors duration-200"></span>
+                <span id="strength-seg-3" class="h-full rounded-full bg-slate-200 transition-colors duration-200"></span>
+              </div>
+            </div>
             <p id="new-password-error" role="alert" class="hidden mt-1.5 text-xs font-medium text-red-700 leading-relaxed break-words"></p>
           </div>
 
@@ -276,7 +360,7 @@
                 aria-required="true"
                 autocomplete="new-password"
                 placeholder="Re-enter your new password"
-                class="w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-400 pl-3.5 pr-12 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-white transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
+                class="w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-400 pl-3.5 pr-12 text-left text-base sm:text-sm text-slate-900 placeholder:text-left placeholder:text-slate-400 bg-white transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20"
               />
               <button
                 id="toggle-confirm-password"
@@ -303,7 +387,7 @@
           <!-- Action Row -->
           <div class="pt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-slate-100 min-w-0">
             <p id="verified-save-note" class="hidden text-xs text-slate-500 leading-relaxed break-words">
-              Saved directly to Firebase Authentication
+              Verified email address is locked for account security
             </p>
             <button
               id="submit-btn"
@@ -326,11 +410,21 @@
         class="hidden w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-5 sm:space-y-6"
       >
         <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-3.5 min-w-0">
-          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700">
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
+          <div id="success-badge-wrap" class="relative flex h-12 w-12 shrink-0 items-center justify-center">
+            <span
+              id="success-badge-ring"
+              aria-hidden="true"
+              class="pointer-events-none absolute inset-0 rounded-xl border-2 border-emerald-400 opacity-0"
+            ></span>
+            <div
+              id="success-badge-icon"
+              class="relative flex h-12 w-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600 shadow-sm shadow-emerald-900/5"
+            >
+              <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle class="success-circle-path" cx="12" cy="12" r="10" />
+                <path class="success-check-path" d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
           </div>
           <div class="space-y-1.5 min-w-0 flex-1">
             <h1 id="success-heading" class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
@@ -347,10 +441,6 @@
             <span class="text-slate-500 shrink-0">Verified Email</span>
             <span id="success-email" class="font-mono font-medium text-slate-900 break-all sm:text-right"></span>
           </div>
-          <div id="success-username-row" class="hidden flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
-            <span class="text-slate-500 shrink-0">Username</span>
-            <span id="success-username" class="font-mono font-medium text-slate-900 break-all sm:text-right"></span>
-          </div>
         </div>
 
         <div id="continue-wrap" class="hidden pt-2">
@@ -365,12 +455,19 @@
       </section>
     </main>
 
-    <!-- Side Toast Notification -->
+    <!-- Confetti Celebration Canvas -->
+    <canvas
+      id="confetti-canvas"
+      aria-hidden="true"
+      class="hidden pointer-events-none fixed inset-0 z-50 w-full h-full"
+    ></canvas>
+
+    <!-- Floating Top-Right Toast Notification -->
     <div
       id="side-toast-notification"
       role="status"
       aria-live="polite"
-      class="hidden fixed bottom-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border border-emerald-200 bg-white text-slate-900 shadow-lg shadow-emerald-950/10 transition-all duration-200"
+      class="hidden fixed top-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border border-emerald-200 bg-white text-slate-900 shadow-xl shadow-slate-900/10 transition-all duration-200"
     >
       <div class="flex items-start gap-3 p-3.5 sm:p-4">
         <div
@@ -476,7 +573,6 @@
         }
       })();
 
-      const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
       const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       const MIN_PASSWORD_LENGTH = 6;
       const EMAIL_LOOKUP_DEBOUNCE_MS = 500;
@@ -493,7 +589,6 @@
       let isBusy = false;
       let emailLookupTimer = null;
       let emailLookupSeq = 0;
-      let isUsernameAutoFilled = false;
 
       // DOM References
       const verifyingView = document.getElementById("verifying-view");
@@ -508,10 +603,13 @@
       const emailLookupIcon = document.getElementById("email-lookup-icon");
       const emailError = document.getElementById("email-error");
       const emailLookupStatus = document.getElementById("email-lookup-status");
-      const usernameInput = document.getElementById("optional-username");
-      const usernameError = document.getElementById("username-error");
       const newPasswordInput = document.getElementById("new-password");
       const newPasswordError = document.getElementById("new-password-error");
+      const passwordStrengthBar = document.getElementById("password-strength-bar");
+      const passwordStrengthLabel = document.getElementById("password-strength-label");
+      const strengthSeg1 = document.getElementById("strength-seg-1");
+      const strengthSeg2 = document.getElementById("strength-seg-2");
+      const strengthSeg3 = document.getElementById("strength-seg-3");
       const confirmPasswordInput = document.getElementById("confirm-password");
       const confirmPasswordError = document.getElementById("confirm-password-error");
       const ruleLength = document.getElementById("rule-length");
@@ -521,10 +619,125 @@
       const submitBtn = document.getElementById("submit-btn");
 
       const successEmail = document.getElementById("success-email");
-      const successUsernameRow = document.getElementById("success-username-row");
-      const successUsername = document.getElementById("success-username");
+      const successBadgeWrap = document.getElementById("success-badge-wrap");
+      const successBadgeRing = document.getElementById("success-badge-ring");
+      const successBadgeIcon = document.getElementById("success-badge-icon");
+      const confettiCanvas = document.getElementById("confetti-canvas");
       const continueWrap = document.getElementById("continue-wrap");
       const continueLink = document.getElementById("continue-link");
+
+      let confettiAnimFrame = null;
+
+      function launchConfetti() {
+        if (!confettiCanvas) return;
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          return;
+        }
+        const ctx = confettiCanvas.getContext("2d");
+        if (!ctx) return;
+
+        if (confettiAnimFrame) {
+          cancelAnimationFrame(confettiAnimFrame);
+          confettiAnimFrame = null;
+        }
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        confettiCanvas.width = Math.floor(width * dpr);
+        confettiCanvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        confettiCanvas.classList.remove("hidden");
+
+        const colors = [
+          "#2563EB",
+          "#4F46E5",
+          "#9333EA",
+          "#EC4899",
+          "#F59E0B",
+          "#10B981",
+        ];
+        const particles = [];
+        const origins = [
+          { x: width * 0.25, y: height * 0.22 },
+          { x: width * 0.5, y: height * 0.16 },
+          { x: width * 0.75, y: height * 0.22 },
+        ];
+
+        origins.forEach((origin) => {
+          for (let i = 0; i < 42; i += 1) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+            const speed = 4.5 + Math.random() * 8.5;
+            particles.push({
+              x: origin.x + (Math.random() - 0.5) * 24,
+              y: origin.y + (Math.random() - 0.5) * 16,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - Math.random() * 2,
+              w: 6 + Math.random() * 6,
+              h: 4 + Math.random() * 5,
+              color: colors[Math.floor(Math.random() * colors.length)],
+              rotation: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.24,
+              wobble: Math.random() * Math.PI * 2,
+              alpha: 1,
+            });
+          }
+        });
+
+        const startTime = performance.now();
+        const duration = 2900;
+
+        function tick(now) {
+          const elapsed = now - startTime;
+          ctx.clearRect(0, 0, width, height);
+
+          let alive = 0;
+          for (const p of particles) {
+            p.vy += 0.22;
+            p.vx *= 0.992;
+            p.x += p.vx + Math.sin(p.wobble) * 0.6;
+            p.y += p.vy;
+            p.rotation += p.vr;
+            p.wobble += 0.1;
+
+            if (elapsed > duration - 700) {
+              p.alpha = Math.max(0, 1 - (elapsed - (duration - 700)) / 700);
+            }
+
+            if (p.y < height + 30 && p.alpha > 0.01) {
+              alive += 1;
+              ctx.save();
+              ctx.globalAlpha = p.alpha;
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rotation);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            }
+          }
+
+          if (alive > 0 && elapsed < duration) {
+            confettiAnimFrame = requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, width, height);
+            confettiCanvas.classList.add("hidden");
+            confettiAnimFrame = null;
+          }
+        }
+
+        confettiAnimFrame = requestAnimationFrame(tick);
+      }
+
+      function triggerSuccessCheckAnimation() {
+        if (!successBadgeWrap) return;
+        successBadgeWrap.classList.remove("is-animating");
+        if (successBadgeIcon) successBadgeIcon.classList.remove("success-badge-animate");
+        if (successBadgeRing) successBadgeRing.classList.remove("success-ring-animate");
+        void successBadgeWrap.offsetWidth;
+        successBadgeWrap.classList.add("is-animating");
+        if (successBadgeIcon) successBadgeIcon.classList.add("success-badge-animate");
+        if (successBadgeRing) successBadgeRing.classList.add("success-ring-animate");
+      }
 
       function showOnlyView(viewName) {
         verifyingView.classList.add("hidden");
@@ -534,7 +747,11 @@
         if (viewName === "verifying") verifyingView.classList.remove("hidden");
         if (viewName === "invalid") invalidTokenView.classList.remove("hidden");
         if (viewName === "form") resetFormView.classList.remove("hidden");
-        if (viewName === "success") successView.classList.remove("hidden");
+        if (viewName === "success") {
+          successView.classList.remove("hidden");
+          triggerSuccessCheckAnimation();
+          launchConfetti();
+        }
       }
 
       function showInvalidTokenView(message = INVALID_TOKEN_MESSAGE) {
@@ -619,10 +836,18 @@
       const toastCloseBtn = document.getElementById("side-toast-close");
       let toastTimer = null;
 
+      const TOAST_DURATION_MS = 4000;
+
       function hideToast() {
         clearTimeout(toastTimer);
         toastTimer = null;
-        if (toastContainer) toastContainer.classList.add("hidden");
+        if (toastContainer) {
+          toastContainer.classList.add("hidden");
+          toastContainer.classList.remove("toast-enter");
+        }
+        if (toastBar) {
+          toastBar.classList.remove("toast-progress-run");
+        }
       }
 
       if (toastCloseBtn) {
@@ -641,12 +866,12 @@
         toastContainer.setAttribute("role", isError ? "alert" : "status");
         toastContainer.setAttribute("aria-live", isError ? "assertive" : "polite");
         toastContainer.className =
-          "fixed bottom-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border bg-white text-slate-900 shadow-lg transition-all duration-200 " +
+          "fixed top-5 right-3 sm:right-6 z-40 w-[calc(100vw-1.5rem)] max-w-xs overflow-hidden rounded-xl border bg-white text-slate-900 shadow-xl transition-all duration-200 " +
           (isSuccess
-            ? "border-emerald-200 shadow-emerald-950/10"
+            ? "border-emerald-200 shadow-emerald-950/15"
             : isError
-              ? "border-red-200 shadow-red-950/10"
-              : "border-blue-200 shadow-slate-900/10");
+              ? "border-red-200 shadow-red-950/15"
+              : "border-blue-200 shadow-slate-900/15");
         toastIcon.className =
           "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border " +
           (isSuccess
@@ -664,85 +889,53 @@
           (isSuccess ? "bg-emerald-500" : isError ? "bg-red-500" : "bg-blue-600");
         toastMessage.textContent = message;
         toastContainer.classList.remove("hidden");
-        if (!isError) {
-          toastTimer = setTimeout(hideToast, 7000);
-        }
-      }
-
-      function setUsernameBorderState(autoFilled) {
-        isUsernameAutoFilled = autoFilled;
-        usernameInput.className = autoFilled
-          ? "w-full min-w-0 max-w-full h-11 rounded-lg border border-emerald-500 bg-emerald-50/40 px-3.5 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 cursor-not-allowed transition-colors focus:outline-none"
-          : "w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-300 bg-slate-50 px-3.5 font-mono text-base sm:text-sm text-slate-700 placeholder:font-sans placeholder:text-slate-400 cursor-not-allowed transition-colors focus:outline-none";
+        void toastContainer.offsetWidth;
+        toastContainer.classList.add("toast-enter");
+        toastBar.classList.add("toast-progress-run");
+        toastTimer = setTimeout(hideToast, TOAST_DURATION_MS);
       }
 
       function setEmailLookupFeedback(status, message) {
-        const isLocked = Boolean(verifiedEmail);
         emailLookupIcon.classList.add("hidden");
         emailLookupIcon.innerHTML = "";
         emailLookupStatus.classList.add("hidden");
         emailLookupStatus.textContent = "";
         emailInput.removeAttribute("aria-invalid");
 
-        if (!isLocked) {
-          const borderCls =
-            status === "not_found"
-              ? "border-red-400 focus:border-red-600 focus:ring-red-600/20"
-              : status === "found"
-                ? "border-emerald-500 focus:border-emerald-600 focus:ring-emerald-600/20"
-                : "border-slate-400 focus:border-blue-700 focus:ring-blue-700/20";
-          emailInput.className =
-            `w-full min-w-0 max-w-full h-11 rounded-lg border ${borderCls} bg-white pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2`;
-        }
-
         if (status === "idle") {
           return;
         }
 
         if (status === "searching") {
-          if (!isLocked) {
-            emailLookupIcon.innerHTML =
-              '<svg class="h-4 w-4 animate-spin text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>';
-            emailLookupIcon.classList.remove("hidden");
-          }
           emailLookupStatus.setAttribute("role", "status");
           emailLookupStatus.setAttribute("aria-live", "polite");
           emailLookupStatus.className = "mt-1.5 text-xs text-slate-500 leading-relaxed break-words";
-          emailLookupStatus.textContent = "Looking up user in Firestore...";
+          emailLookupStatus.textContent = "Checking your KirayaHub account...";
           return;
         }
 
         if (status === "found") {
-          if (!isLocked) {
-            emailLookupIcon.innerHTML =
-              '<svg class="h-4 w-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
-            emailLookupIcon.classList.remove("hidden");
-          }
           emailLookupStatus.setAttribute("role", "status");
           emailLookupStatus.setAttribute("aria-live", "polite");
           emailLookupStatus.className = "mt-1.5 text-xs font-medium text-emerald-700 leading-relaxed break-words";
-          emailLookupStatus.textContent = message || "User found — username auto-filled from Firestore.";
+          emailLookupStatus.textContent = message || "KirayaHub account verified.";
           return;
         }
 
-        if (!isLocked && status === "not_found") {
-          emailLookupIcon.innerHTML =
-            '<svg class="h-4 w-4 text-red-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
-          emailLookupIcon.classList.remove("hidden");
+        if (status === "not_found") {
           emailInput.setAttribute("aria-invalid", "true");
         }
         emailLookupStatus.setAttribute("role", "alert");
         emailLookupStatus.setAttribute("aria-live", "assertive");
         emailLookupStatus.className = "mt-1.5 text-xs font-medium text-red-700 leading-relaxed break-words";
-        emailLookupStatus.textContent = message || "User not found";
+        emailLookupStatus.textContent = message || "No KirayaHub account found for this email.";
       }
 
-      async function lookupUsernameInFirestore(emailValue) {
+      async function lookupAccountByEmail(emailValue) {
         const trimmed = emailValue.trim();
         const lower = trimmed.toLowerCase();
         const candidates = lower === trimmed ? [lower] : [lower, trimmed];
         let anyQuerySucceeded = false;
-        let lastErrorMessage = "";
 
         for (const collectionName of FIRESTORE_USER_COLLECTIONS) {
           for (const candidate of candidates) {
@@ -753,18 +946,10 @@
               anyQuerySucceeded = true;
 
               if (!snap.empty) {
-                const data = snap.docs[0].data() || {};
-                const stored = [data.username, data.userName, data.user_name].find(
-                  (val) => typeof val === "string" && val.trim().length > 0
-                );
-                return {
-                  status: "found",
-                  username: stored ? stored.trim() : "",
-                };
+                return { status: "found" };
               }
-            } catch (err) {
-              lastErrorMessage =
-                (err && err.message) || "Unable to query Cloud Firestore right now.";
+            } catch {
+              // Keep user-facing errors clean without exposing backend details
             }
           }
         }
@@ -772,7 +957,7 @@
         if (!anyQuerySucceeded) {
           return {
             status: "error",
-            message: lastErrorMessage || "Unable to query Cloud Firestore right now.",
+            message: "Unable to verify account details right now. Please try again.",
           };
         }
 
@@ -785,8 +970,6 @@
         const trimmed = (emailValue || "").trim();
 
         if (!trimmed || !EMAIL_PATTERN.test(trimmed)) {
-          usernameInput.value = "";
-          setUsernameBorderState(false);
           setEmailLookupFeedback("idle", "");
           return;
         }
@@ -798,40 +981,22 @@
           setEmailLookupFeedback("searching", "");
 
           try {
-            const result = await lookupUsernameInFirestore(trimmed);
+            const result = await lookupAccountByEmail(trimmed);
             if (seq !== emailLookupSeq) return;
 
             if (result.status === "found") {
-              if (result.username) {
-                usernameInput.value = result.username;
-                setUsernameBorderState(true);
-                usernameError.classList.add("hidden");
-                setEmailLookupFeedback(
-                  "found",
-                  "User found — username auto-filled from Firestore."
-                );
-              } else {
-                usernameInput.value = "";
-                setUsernameBorderState(false);
-                setEmailLookupFeedback("found", "User found.");
-              }
+              setEmailLookupFeedback("found", "KirayaHub account verified.");
             } else if (result.status === "not_found") {
-              usernameInput.value = "";
-              setUsernameBorderState(false);
-              setEmailLookupFeedback("not_found", "User not found");
+              setEmailLookupFeedback("not_found", "No KirayaHub account found for this email.");
             } else {
-              usernameInput.value = "";
-              setUsernameBorderState(false);
               setEmailLookupFeedback(
                 "error",
-                result.message || "Unable to query Cloud Firestore right now."
+                "Unable to verify account details right now. Please try again."
               );
             }
           } catch {
             if (seq !== emailLookupSeq) return;
-            usernameInput.value = "";
-            setUsernameBorderState(false);
-            setEmailLookupFeedback("error", "Unable to query Cloud Firestore right now.");
+            setEmailLookupFeedback("error", "Unable to verify account details right now. Please try again.");
           }
         };
 
@@ -843,23 +1008,21 @@
       }
 
       function applyEmailVerifiedState(isVerified, emailValue) {
-        if (isVerified && emailValue) {
-          emailInput.value = emailValue;
-          emailInput.readOnly = true;
-          emailInput.setAttribute("aria-readonly", "true");
-          emailInput.className =
-            "w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-300 bg-slate-50 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-900 cursor-not-allowed focus:outline-none";
-          emailLockIcon.classList.remove("hidden");
-          emailLookupIcon.classList.add("hidden");
+        const cleanEmail = isVerified && emailValue ? emailValue : "";
+        emailInput.value = cleanEmail;
+        emailInput.readOnly = true;
+        emailInput.setAttribute("aria-readonly", "true");
+        emailInput.setAttribute("tabindex", "-1");
+        emailInput.className =
+          "w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-300 bg-slate-100 pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-700 placeholder:font-sans placeholder:text-slate-400 cursor-not-allowed select-none transition-colors focus:outline-none";
+        emailLockIcon.classList.remove("hidden");
+        emailLookupIcon.classList.add("hidden");
+        if (cleanEmail) {
           verifiedSaveNote.classList.remove("hidden");
-          scheduleEmailLookup(emailValue, true);
+          scheduleEmailLookup(cleanEmail, true);
         } else {
-          emailInput.readOnly = false;
-          emailInput.removeAttribute("aria-readonly");
-          emailInput.className =
-            "w-full min-w-0 max-w-full h-11 rounded-lg border border-slate-400 bg-white pl-3.5 pr-10 font-mono text-base sm:text-sm text-slate-900 placeholder:font-sans placeholder:text-slate-400 transition-colors focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/20";
-          emailLockIcon.classList.add("hidden");
           verifiedSaveNote.classList.add("hidden");
+          setEmailLookupFeedback("idle", "");
         }
         syncPasswordState();
       }
@@ -877,18 +1040,16 @@
         }
       }
 
-      function mapAuthError(code, fallbackMessage) {
+      function mapAuthError(code) {
         switch (code) {
           case "auth/expired-action-code":
             return {
-              message:
-                "This reset link has expired. Request a new password reset link or try again.",
+              message: "Reset link has expired. Please request a new password reset link.",
               isLinkInvalid: true,
             };
           case "auth/invalid-action-code":
             return {
-              message:
-                "This reset link is invalid or has already been used.",
+              message: "This reset link is invalid or has already been used.",
               isLinkInvalid: true,
             };
           case "auth/invalid-email":
@@ -898,28 +1059,24 @@
             };
           case "auth/user-disabled":
             return {
-              message:
-                "This Firebase Authentication account has been disabled. Contact a KirayaHub administrator.",
+              message: "This KirayaHub account has been disabled. Please contact support.",
               isLinkInvalid: true,
             };
           case "auth/user-not-found":
           case "kirayahub/account-not-found":
             return {
-              message:
-                "No KirayaHub account was found in Firebase for that email address and username.",
+              message: "No KirayaHub account was found for that email address.",
               isLinkInvalid: false,
             };
           case "auth/weak-password":
             return {
-              message:
-                "Password is too weak. Choose a stronger password with at least 6 characters.",
+              message: "Password is too weak. Choose a stronger password with at least 6 characters.",
               isLinkInvalid: false,
             };
           case "auth/network-request-failed":
           case "unavailable":
             return {
-              message:
-                "Could not reach Firebase right now. Check your internet connection and try again.",
+              message: "Unable to connect right now. Check your internet connection and try again.",
               isLinkInvalid: false,
             };
           case "auth/too-many-requests":
@@ -929,17 +1086,68 @@
             };
           case "permission-denied":
             return {
-              message:
-                "Firestore security rules blocked updating this account record. Check your Firebase Firestore rules for users/admins.",
+              message: "Unable to update password right now. Please try again.",
               isLinkInvalid: false,
             };
           default:
             return {
-              message:
-                fallbackMessage ||
-                "Unable to complete the password update in Firebase right now. Please try again.",
+              message: "Unable to update password, please try again.",
               isLinkInvalid: false,
             };
+        }
+      }
+
+      function evaluatePasswordStrength(pwd) {
+        if (!pwd || pwd.length === 0) {
+          return { score: 0, label: "Enter a password" };
+        }
+        let variety = 0;
+        if (/[a-z]/.test(pwd)) variety += 1;
+        if (/[A-Z]/.test(pwd)) variety += 1;
+        if (/[0-9]/.test(pwd)) variety += 1;
+        if (/[^a-zA-Z0-9]/.test(pwd)) variety += 1;
+
+        if (pwd.length < MIN_PASSWORD_LENGTH || variety <= 1) {
+          return { score: 1, label: "Weak" };
+        }
+        if ((pwd.length >= 8 && variety >= 3) || (pwd.length >= 12 && variety >= 2)) {
+          return { score: 3, label: "Strong" };
+        }
+        return { score: 2, label: "Medium" };
+      }
+
+      function updatePasswordStrengthUI(pwd) {
+        const { score, label } = evaluatePasswordStrength(pwd);
+        if (passwordStrengthBar) {
+          passwordStrengthBar.setAttribute("aria-valuenow", String(score));
+        }
+        if (passwordStrengthLabel) {
+          passwordStrengthLabel.textContent = label;
+          passwordStrengthLabel.className =
+            score === 1
+              ? "font-semibold text-red-700 transition-colors"
+              : score === 2
+                ? "font-semibold text-amber-700 transition-colors"
+                : score === 3
+                  ? "font-semibold text-emerald-700 transition-colors"
+                  : "font-medium text-slate-400 transition-colors";
+        }
+        const activeColor =
+          score === 1
+            ? "bg-red-500"
+            : score === 2
+              ? "bg-amber-500"
+              : score === 3
+                ? "bg-emerald-600"
+                : "bg-slate-200";
+        if (strengthSeg1) {
+          strengthSeg1.className = `h-full rounded-full transition-colors duration-200 ${score >= 1 ? activeColor : "bg-slate-200"}`;
+        }
+        if (strengthSeg2) {
+          strengthSeg2.className = `h-full rounded-full transition-colors duration-200 ${score >= 2 ? activeColor : "bg-slate-200"}`;
+        }
+        if (strengthSeg3) {
+          strengthSeg3.className = `h-full rounded-full transition-colors duration-200 ${score >= 3 ? activeColor : "bg-slate-200"}`;
         }
       }
 
@@ -950,6 +1158,8 @@
         const confirmPwd = confirmPasswordInput.value;
         const hasMinLength = pwd.length >= MIN_PASSWORD_LENGTH;
         const hasMatch = pwd.length > 0 && confirmPwd.length > 0 && pwd === confirmPwd;
+
+        updatePasswordStrengthUI(pwd);
 
         if (hasMinLength) {
           ruleLength.textContent = "At least 6 characters (met)";
@@ -989,12 +1199,15 @@
         e.currentTarget.setAttribute("aria-label", isPass ? "Hide confirm password" : "Show confirm password");
       });
 
-      // Input handlers
+      // Input handlers (Verified Email ID is always strictly locked / read-only)
+      ["beforeinput", "keydown", "paste", "drop"].forEach((evtName) => {
+        emailInput.addEventListener(evtName, (e) => {
+          e.preventDefault();
+        });
+      });
+
       emailInput.addEventListener("input", () => {
-        emailError.classList.add("hidden");
-        setNotice(null, "");
-        syncPasswordState();
-        scheduleEmailLookup(emailInput.value, false);
+        emailInput.value = verifiedEmail || "";
       });
       newPasswordInput.addEventListener("input", () => {
         newPasswordError.classList.add("hidden");
@@ -1007,12 +1220,13 @@
         syncPasswordState();
       });
 
-      // Step 1: Verify 15-minute Firestore reset token first, then run existing init flow
+      // Step 1: Verify reset code / URL email and display the password reset form directly
       async function initPasswordReset() {
         const params = new URLSearchParams(window.location.search);
         const token = (params.get("token") || "").trim();
         const mode = params.get("mode");
         const oobCode = (params.get("oobCode") || "").trim();
+        const urlEmail = (params.get("email") || "").trim();
         safeContinueUrl = sanitizeContinueUrl(params.get("continueUrl"));
 
         syncPasswordState();
@@ -1035,12 +1249,18 @@
         verifiedResetTokenExpiresAt = tokenCheck.expiresAtMs;
 
         if (!oobCode || (mode && mode !== "resetPassword")) {
-          applyEmailVerifiedState(false, "");
+          if (urlEmail && EMAIL_PATTERN.test(urlEmail)) {
+            verifiedEmail = urlEmail;
+            applyEmailVerifiedState(true, urlEmail);
+          } else {
+            verifiedEmail = null;
+            applyEmailVerifiedState(false, "");
+          }
           showOnlyView("form");
           if (mode && mode !== "resetPassword") {
             setNotice(
               "info",
-              "This link was not a password reset action link. Enter your email below to send a fresh password reset email."
+              "This link was not a password reset link. Enter your email below to send a fresh password reset email."
             );
           }
           return;
@@ -1055,22 +1275,22 @@
         } catch (err) {
           const mapped = mapAuthError(err && err.code);
           verifiedOobCode = null;
-          verifiedEmail = null;
-          applyEmailVerifiedState(false, "");
+          if (urlEmail && EMAIL_PATTERN.test(urlEmail)) {
+            verifiedEmail = urlEmail;
+            applyEmailVerifiedState(true, urlEmail);
+          } else {
+            verifiedEmail = null;
+            applyEmailVerifiedState(false, "");
+          }
           showOnlyView("form");
           setNotice("error", mapped.message);
         }
       }
 
-      async function findMatchingFirestoreAccounts(emailValue, usernameValue) {
+      async function findMatchingFirestoreAccounts(emailValue) {
         const trimmedEmail = (emailValue || "").trim();
         const lowerEmail = trimmedEmail.toLowerCase();
         const emailCandidates = lowerEmail === trimmedEmail ? [lowerEmail] : [lowerEmail, trimmedEmail];
-
-        const trimmedUsername = (usernameValue || "").trim();
-        const usernameCandidates = trimmedUsername
-          ? Array.from(new Set([trimmedUsername.toLowerCase(), trimmedUsername]))
-          : [];
 
         const matchedMap = new Map();
         let firstError = null;
@@ -1084,38 +1304,9 @@
               snap.docs.forEach((docSnap) => {
                 const key = collectionName + "/" + docSnap.id;
                 if (!matchedMap.has(key)) {
-                  const data = docSnap.data() || {};
-                  const stored = [data.username, data.userName, data.user_name].find(
-                    (val) => typeof val === "string" && val.trim().length > 0
-                  );
                   matchedMap.set(key, {
                     ref: docSnap.ref,
                     collectionName,
-                    username: stored ? stored.trim() : null,
-                  });
-                }
-              });
-            } catch (err) {
-              if (!firstError) firstError = err;
-            }
-          }
-
-          for (const uname of usernameCandidates) {
-            try {
-              const snap = await getDocsFromServer(
-                query(collection(db, collectionName), where("username", "==", uname))
-              );
-              snap.docs.forEach((docSnap) => {
-                const key = collectionName + "/" + docSnap.id;
-                if (!matchedMap.has(key)) {
-                  const data = docSnap.data() || {};
-                  const stored = [data.username, data.userName, data.user_name].find(
-                    (val) => typeof val === "string" && val.trim().length > 0
-                  );
-                  matchedMap.set(key, {
-                    ref: docSnap.ref,
-                    collectionName,
-                    username: stored ? stored.trim() : null,
                   });
                 }
               });
@@ -1136,7 +1327,6 @@
         e.preventDefault();
         setNotice(null, "");
         emailError.classList.add("hidden");
-        usernameError.classList.add("hidden");
         newPasswordError.classList.add("hidden");
         confirmPasswordError.classList.add("hidden");
 
@@ -1150,7 +1340,6 @@
         }
 
         const email = (verifiedEmail || emailInput.value).trim();
-        const username = usernameInput.value.trim().toLowerCase();
         const newPassword = newPasswordInput.value;
         const confirmPassword = confirmPasswordInput.value;
 
@@ -1159,13 +1348,6 @@
         if (!email || !EMAIL_PATTERN.test(email)) {
           emailError.textContent = "Please enter a valid email address.";
           emailError.classList.remove("hidden");
-          valid = false;
-        }
-
-        if (username.length > 0 && (username.length < 3 || !USERNAME_PATTERN.test(username))) {
-          usernameError.textContent =
-            "Username must be at least 3 characters (letters, numbers, dots, underscores, hyphens).";
-          usernameError.classList.remove("hidden");
           valid = false;
         }
 
@@ -1209,13 +1391,9 @@
             updatedAuthPassword = true;
           }
 
-          const { docs: matchedDocs, firstError } = await findMatchingFirestoreAccounts(
-            email,
-            username
-          );
+          const { docs: matchedDocs, firstError } = await findMatchingFirestoreAccounts(email);
 
           let updatedFirestoreCount = 0;
-          let resolvedUsername = username;
 
           if (matchedDocs.length > 0) {
             const payload = {
@@ -1229,9 +1407,6 @@
             for (const entry of matchedDocs) {
               await updateDoc(entry.ref, { ...payload });
               updatedFirestoreCount += 1;
-              if (!resolvedUsername && entry.username) {
-                resolvedUsername = entry.username.toLowerCase();
-              }
             }
           } else if (!updatedAuthPassword) {
             if (firstError) {
@@ -1267,12 +1442,6 @@
             confirmPasswordInput.type = "password";
 
             successEmail.textContent = completedEmail;
-            if (resolvedUsername) {
-              successUsername.textContent = "@" + resolvedUsername;
-              successUsernameRow.classList.remove("hidden");
-            } else {
-              successUsernameRow.classList.add("hidden");
-            }
 
             if (safeContinueUrl) {
               continueLink.href = safeContinueUrl;
@@ -1290,13 +1459,13 @@
             confirmPasswordInput.type = "password";
             setNotice(
               "info",
-              `Verification link sent to ${email}. Open the link in your inbox to finish updating Firebase Authentication.`
+              `Verification link sent to ${email}. Open the link in your inbox to finish updating your KirayaHub password.`
             );
           } else {
-            setNotice("error", "No matching account found in Firebase for this Email ID.");
+            setNotice("error", "No matching KirayaHub account found for this email address.");
           }
         } catch (err) {
-          const mapped = mapAuthError(err && err.code, err && err.message);
+          const mapped = mapAuthError(err && err.code);
           if (mapped.isLinkInvalid && verifiedOobCode) {
             verifiedOobCode = null;
             verifiedEmail = null;
@@ -1310,7 +1479,7 @@
         }
       });
 
-      // Screen protection: deter screenshots, printing, screen sharing API, and inactive tab snapshots
+      // Screen protection: disable screenshots, printing, and screen/video recording across desktop & mobile
       (function initScreenProtection() {
         const shield = document.getElementById("screen-protection-shield");
         const reasonEl = document.getElementById("screen-protection-reason");
@@ -1357,6 +1526,18 @@
           }
         });
 
+        // Deter multi-finger mobile screenshot gestures (e.g., 3-finger swipe)
+        document.addEventListener(
+          "touchstart",
+          (e) => {
+            if (e.touches && e.touches.length >= 3) {
+              e.preventDefault();
+              activateTimedShield("Screenshots and screen recording are disabled on this device.");
+            }
+          },
+          { passive: false }
+        );
+
         window.addEventListener(
           "keydown",
           (e) => {
@@ -1365,9 +1546,10 @@
             const isPrintScreen = e.key === "PrintScreen" || e.code === "PrintScreen";
             const isMacCapture = e.metaKey && e.shiftKey && ["3", "4", "5", "6"].includes(key);
             const isWinSnipOrSave = (e.ctrlKey || e.metaKey) && e.shiftKey && key === "s";
+            const isMacRecord = e.metaKey && e.ctrlKey && e.shiftKey && key === "5";
             const isPrintOrSave = hasModifier && (key === "p" || key === "s");
 
-            if (isPrintScreen || isMacCapture || isWinSnipOrSave || isPrintOrSave) {
+            if (isPrintScreen || isMacCapture || isWinSnipOrSave || isMacRecord || isPrintOrSave) {
               e.preventDefault();
               e.stopPropagation();
               if (isPrintScreen) clearClipboardSilently();
@@ -1397,19 +1579,51 @@
           }
         });
 
+        window.addEventListener("pagehide", () => {
+          setShield(true, "Screen protected while inactive.");
+        });
+
+        document.addEventListener("freeze", () => {
+          setShield(true, "Screen protected while inactive.");
+        });
+
         window.addEventListener("beforeprint", () => {
           setShield(true, "Printing and PDF capture are disabled on this page.");
         });
         window.addEventListener("afterprint", () => setShield(false));
 
-        if (navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function") {
+        if (navigator.mediaDevices) {
+          if (typeof navigator.mediaDevices.getDisplayMedia === "function") {
+            try {
+              Object.defineProperty(navigator.mediaDevices, "getDisplayMedia", {
+                configurable: true,
+                value: () =>
+                  Promise.reject(
+                    new DOMException("Screen recording and capture are disabled on this site.", "NotAllowedError")
+                  ),
+              });
+            } catch {}
+          }
+          if (typeof navigator.getDisplayMedia === "function") {
+            try {
+              Object.defineProperty(navigator, "getDisplayMedia", {
+                configurable: true,
+                value: () =>
+                  Promise.reject(
+                    new DOMException("Screen recording and capture are disabled on this site.", "NotAllowedError")
+                  ),
+              });
+            } catch {}
+          }
+        }
+
+        if (typeof HTMLCanvasElement !== "undefined" && HTMLCanvasElement.prototype.captureStream) {
           try {
-            Object.defineProperty(navigator.mediaDevices, "getDisplayMedia", {
+            Object.defineProperty(HTMLCanvasElement.prototype, "captureStream", {
               configurable: true,
-              value: () =>
-                Promise.reject(
-                  new DOMException("Screen recording and capture are disabled on this site.", "NotAllowedError")
-                ),
+              value: () => {
+                throw new DOMException("Screen recording is disabled on this site.", "NotAllowedError");
+              },
             });
           } catch {}
         }
