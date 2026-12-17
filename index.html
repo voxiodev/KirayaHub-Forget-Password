@@ -7,7 +7,7 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>KirayaHub Password Reset</title>
-    <link rel="icon" type="image/png" href="./reset.png">
+    <link rel="icon" type="image/png" href="./Reset.png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -477,14 +477,14 @@
           </div>
         </div>
 
-        <div class="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600 min-w-0">
+        <div class="relative z-20 pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600 min-w-0">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3 min-w-0">
             <span class="text-slate-500 shrink-0">Email Address</span>
             <span id="success-email" class="font-mono font-medium text-slate-900 break-all sm:text-right"></span>
           </div>
         </div>
 
-        <div id="continue-wrap" class="hidden pt-2">
+        <div id="continue-wrap" class="hidden relative z-20 pt-2">
           <a
             id="continue-link"
             href="#"
@@ -578,7 +578,88 @@
         updateDoc,
         where,
       } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-      import { evaluatePasswordStrength } from "./passwordStrength.js";
+      function evaluatePasswordStrength(password = "") {
+        const value = typeof password === "string" ? password : "";
+
+        const checks = {
+          minLength: value.length >= 6,
+          goodLength: value.length >= 8,
+          hasLower: /[a-z]/.test(value),
+          hasUpper: /[A-Z]/.test(value),
+          hasNumber: /\d/.test(value),
+          hasSymbol: /[^a-zA-Z0-9]/.test(value),
+        };
+
+        if (value.length === 0) {
+          return {
+            level: "empty",
+            score: 0,
+            label: "Password strength",
+            hint: "Use 6+ characters with letters, numbers & symbols",
+            checks,
+          };
+        }
+
+        const varietyCount = [
+          checks.hasLower,
+          checks.hasUpper,
+          checks.hasNumber,
+          checks.hasSymbol,
+        ].filter(Boolean).length;
+
+        const isWeak =
+          !checks.minLength ||
+          varietyCount <= 1 ||
+          (!checks.goodLength && varietyCount < 3);
+
+        if (isWeak) {
+          let hint = "Add uppercase letters, numbers, or symbols";
+          if (!checks.minLength) {
+            hint = "Must be at least 6 characters";
+          } else if (!checks.goodLength) {
+            hint = "Use 8+ characters with a mix of letters, numbers & symbols";
+          }
+
+          return {
+            level: "weak",
+            score: 1,
+            label: "Weak",
+            hint,
+            checks,
+          };
+        }
+
+        const isStrong =
+          (value.length >= 10 && varietyCount >= 3) ||
+          (checks.goodLength && varietyCount === 4);
+
+        if (isStrong) {
+          return {
+            level: "strong",
+            score: 3,
+            label: "Strong",
+            hint: "Great mix of length and characters",
+            checks,
+          };
+        }
+
+        let moderateHint = "Make it 10+ characters for strong security";
+        if (!checks.goodLength) {
+          moderateHint = "Use 8+ characters and mix character types";
+        } else if (!checks.hasSymbol) {
+          moderateHint = "Add a symbol (e.g. !@#) for strong security";
+        } else if (!checks.hasUpper) {
+          moderateHint = "Add an uppercase letter for strong security";
+        }
+
+        return {
+          level: "moderate",
+          score: 2,
+          label: "Moderate",
+          hint: moderateHint,
+          checks,
+        };
+      }
 
       // Backend configuration
       const firebaseConfig = {
@@ -748,6 +829,8 @@
         verifiedResetToken = null;
         verifiedResetTokenRef = null;
         verifiedResetTokenExpiresAt = 0;
+        verifiedOobCode = null;
+        verifiedEmail = null;
         if (invalidTokenMessage) {
           invalidTokenMessage.textContent = message;
         }
@@ -807,11 +890,13 @@
           if (expiresAtMs === null || Date.now() > expiresAtMs) {
             return { valid: false };
           }
+          const tokenEmail = typeof data.email === "string" ? data.email.trim() : "";
           return {
             valid: true,
             token,
             tokenRef,
             expiresAtMs,
+            email: tokenEmail,
           };
         } catch (err) {
           console.error("Reset token verification failed:", err);
@@ -1057,17 +1142,30 @@
         submitBtn.disabled = isBusy || !(isEmailReady && hasMinLength && hasMatch);
       }
 
+      const EYE_ICON_SVG =
+        '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>';
+      const EYE_OFF_ICON_SVG =
+        '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>';
+
+      const toggleNewPasswordBtn = document.getElementById("toggle-new-password");
+      const toggleConfirmPasswordBtn = document.getElementById("toggle-confirm-password");
+
+      function setPasswordVisibility(input, button, visible, labelPrefix) {
+        input.type = visible ? "text" : "password";
+        button.innerHTML = visible ? EYE_OFF_ICON_SVG : EYE_ICON_SVG;
+        button.setAttribute("aria-label", `${visible ? "Hide" : "Show"} ${labelPrefix}`);
+        button.setAttribute("aria-pressed", visible ? "true" : "false");
+      }
+
       // Eye show/hide toggles
-      document.getElementById("toggle-new-password").addEventListener("click", (e) => {
-        const isPass = newPasswordInput.type === "password";
-        newPasswordInput.type = isPass ? "text" : "password";
-        e.currentTarget.setAttribute("aria-label", isPass ? "Hide new password" : "Show new password");
+      toggleNewPasswordBtn.addEventListener("click", () => {
+        const show = newPasswordInput.type === "password";
+        setPasswordVisibility(newPasswordInput, toggleNewPasswordBtn, show, "new password");
       });
 
-      document.getElementById("toggle-confirm-password").addEventListener("click", (e) => {
-        const isPass = confirmPasswordInput.type === "password";
-        confirmPasswordInput.type = isPass ? "text" : "password";
-        e.currentTarget.setAttribute("aria-label", isPass ? "Hide confirm password" : "Show confirm password");
+      toggleConfirmPasswordBtn.addEventListener("click", () => {
+        const show = confirmPasswordInput.type === "password";
+        setPasswordVisibility(confirmPasswordInput, toggleConfirmPasswordBtn, show, "confirm password");
       });
 
       // Input handlers
@@ -1093,13 +1191,24 @@
 
         syncPasswordState();
 
-        if (!urlEmail || !EMAIL_PATTERN.test(urlEmail)) {
+        if (mode && mode !== "resetPassword") {
           showInvalidTokenView();
           return;
         }
 
-        if (params.get("autostart") === "success" && !token) {
-          successEmail.textContent = urlEmail;
+        if (urlEmail && !EMAIL_PATTERN.test(urlEmail)) {
+          showInvalidTokenView();
+          return;
+        }
+
+        let resolvedEmail = urlEmail && EMAIL_PATTERN.test(urlEmail) ? urlEmail : "";
+
+        if (params.get("autostart") === "success" && !token && !oobCode) {
+          if (!resolvedEmail) {
+            showInvalidTokenView();
+            return;
+          }
+          successEmail.textContent = resolvedEmail;
           if (safeContinueUrl) {
             continueLink.href = safeContinueUrl;
             continueWrap.classList.remove("hidden");
@@ -1110,7 +1219,7 @@
           return;
         }
 
-        if (mode && mode !== "resetPassword") {
+        if (!resolvedEmail && !token && !oobCode) {
           showInvalidTokenView();
           return;
         }
@@ -1122,6 +1231,16 @@
           if (!tokenCheck.valid) {
             showInvalidTokenView();
             return;
+          }
+
+          if (tokenCheck.email && EMAIL_PATTERN.test(tokenCheck.email)) {
+            if (resolvedEmail && resolvedEmail.toLowerCase() !== tokenCheck.email.toLowerCase()) {
+              showInvalidTokenView();
+              return;
+            }
+            if (!resolvedEmail) {
+              resolvedEmail = tokenCheck.email;
+            }
           }
 
           verifiedResetToken = tokenCheck.token;
@@ -1136,10 +1255,13 @@
         if (oobCode) {
           if (!token) showOnlyView("verifying");
           try {
-            const codeEmail = await verifyPasswordResetCode(auth, oobCode);
-            if (codeEmail && codeEmail.toLowerCase() !== urlEmail.toLowerCase()) {
+            const codeEmail = (await verifyPasswordResetCode(auth, oobCode) || "").trim();
+            if (resolvedEmail && codeEmail && codeEmail.toLowerCase() !== resolvedEmail.toLowerCase()) {
               showInvalidTokenView();
               return;
+            }
+            if (!resolvedEmail && codeEmail && EMAIL_PATTERN.test(codeEmail)) {
+              resolvedEmail = codeEmail;
             }
             verifiedOobCode = oobCode;
           } catch (err) {
@@ -1150,7 +1272,12 @@
           }
         }
 
-        applyLockedEmail(urlEmail);
+        if (!resolvedEmail || !EMAIL_PATTERN.test(resolvedEmail)) {
+          showInvalidTokenView();
+          return;
+        }
+
+        applyLockedEmail(resolvedEmail);
         showOnlyView("form");
       }
 
@@ -1304,8 +1431,8 @@
             verifiedOobCode = null;
             newPasswordInput.value = "";
             confirmPasswordInput.value = "";
-            newPasswordInput.type = "password";
-            confirmPasswordInput.type = "password";
+            setPasswordVisibility(newPasswordInput, toggleNewPasswordBtn, false, "new password");
+            setPasswordVisibility(confirmPasswordInput, toggleConfirmPasswordBtn, false, "confirm password");
 
             successEmail.textContent = completedEmail;
 
@@ -1321,8 +1448,8 @@
           } else if (sentResetEmail) {
             newPasswordInput.value = "";
             confirmPasswordInput.value = "";
-            newPasswordInput.type = "password";
-            confirmPasswordInput.type = "password";
+            setPasswordVisibility(newPasswordInput, toggleNewPasswordBtn, false, "new password");
+            setPasswordVisibility(confirmPasswordInput, toggleConfirmPasswordBtn, false, "confirm password");
             setNotice(
               "info",
               `A verification link has been sent to ${email}. Please check your inbox to complete your password reset.`
