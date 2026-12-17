@@ -205,21 +205,30 @@
 
     <!-- Main Workspace -->
     <main id="password-reset" class="flex-1 w-full max-w-xl md:max-w-2xl mx-auto px-3.5 sm:px-6 py-4 sm:py-8 md:py-10 space-y-3 sm:space-y-4 min-w-0">
-      <!-- 1. Verifying Link Skeleton State (Shown while checking token / oobCode) -->
+      <!-- 1. Verifying Link Loading State (Shown first while checking oobCode / token) -->
       <section
         id="verifying-view"
+        role="status"
         aria-live="polite"
         class="w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-5"
       >
-        <div class="space-y-2 min-w-0">
-          <h1 class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
-            Verifying Reset Link
-          </h1>
-          <p class="text-sm text-slate-600 leading-relaxed break-words">
-            Checking your secure password reset link...
-          </p>
+        <div class="flex items-start gap-3.5 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700" aria-hidden="true">
+            <svg class="h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+              <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8V1C5.925 1 1 5.925 1 12h3Z"></path>
+            </svg>
+          </div>
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <h1 class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
+              Verifying Reset Link
+            </h1>
+            <p class="text-sm text-slate-600 leading-relaxed break-words">
+              Checking your secure password reset link...
+            </p>
+          </div>
         </div>
-        <div class="space-y-4 pt-2 animate-pulse" aria-hidden="true">
+        <div class="space-y-3 pt-1 animate-pulse" aria-hidden="true">
           <div class="h-11 w-full rounded-lg bg-slate-100"></div>
           <div class="h-11 w-full rounded-lg bg-slate-100"></div>
           <div class="h-11 w-2/3 rounded-lg bg-slate-100"></div>
@@ -256,7 +265,43 @@
         </div>
       </section>
 
-      <!-- 2. Main "Set a New Password" Form View (Shown only when reset link and email are valid) -->
+      <!-- 1c. Retryable Connection Error View -->
+      <section
+        id="retry-verification-view"
+        aria-labelledby="retry-verification-heading"
+        role="alert"
+        aria-live="assertive"
+        class="hidden w-full min-w-0 bg-white border border-slate-200 rounded-xl p-4 sm:p-6 md:p-7 space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-3.5 min-w-0">
+          <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-amber-700">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            </svg>
+          </div>
+          <div class="space-y-1.5 min-w-0 flex-1">
+            <h1 id="retry-verification-heading" class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
+              Unable to Verify Link
+            </h1>
+            <p id="retry-verification-message" class="text-sm text-slate-700 leading-relaxed break-words">
+              Unable to verify your reset link right now. Please check your connection and try again.
+            </p>
+          </div>
+        </div>
+        <div class="pt-1">
+          <button
+            id="retry-verification-btn"
+            type="button"
+            class="inline-flex items-center justify-center min-h-10 px-4 py-2 rounded-lg bg-blue-700 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 transition-colors cursor-pointer"
+          >
+            Try Again
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Main "Create New Password" Form View (Shown only when reset link is valid) -->
       <section
         id="reset-form-view"
         aria-labelledby="reset-heading"
@@ -264,7 +309,7 @@
       >
         <div class="mb-4 sm:mb-5 min-w-0">
           <h1 id="reset-heading" class="text-xl sm:text-2xl md:text-[26px] font-bold tracking-tight leading-tight text-slate-900 break-words">
-            Set a New Password
+            Create New Password
           </h1>
         </div>
 
@@ -694,6 +739,108 @@
       const RESET_TOKENS_COLLECTION = "reset_tokens";
       const INVALID_TOKEN_MESSAGE = "This password reset link is invalid or has expired.";
 
+      function extractResetParams(search = "", hash = "") {
+        const searchParams = new URLSearchParams(typeof search === "string" ? search : "");
+        let hashQuery = "";
+
+        if (typeof hash === "string" && hash.length > 0) {
+          const stripped = hash.startsWith("#") ? hash.slice(1) : hash;
+          const qIndex = stripped.indexOf("?");
+          if (qIndex >= 0) {
+            hashQuery = stripped.slice(qIndex + 1);
+          } else if (stripped.includes("=")) {
+            hashQuery = stripped;
+          }
+        }
+
+        const hashParams = new URLSearchParams(hashQuery);
+
+        const pick = (key) => {
+          const fromSearch = searchParams.get(key);
+          if (fromSearch !== null && fromSearch.trim() !== "") {
+            return fromSearch.trim();
+          }
+          const fromHash = hashParams.get(key);
+          return fromHash ? fromHash.trim() : "";
+        };
+
+        return {
+          email: pick("email"),
+          token: pick("token"),
+          mode: pick("mode"),
+          oobCode: pick("oobCode"),
+          continueUrl: pick("continueUrl"),
+          autostart: pick("autostart"),
+        };
+      }
+
+      function classifyResetVerificationError(code) {
+        switch (code) {
+          case "auth/expired-action-code":
+            return {
+              showInvalidLink: true,
+              message: "This password reset link has expired. Please request a new password reset link.",
+              retryable: false,
+            };
+          case "auth/invalid-action-code":
+            return {
+              showInvalidLink: true,
+              message: "This password reset link is invalid or has already been used.",
+              retryable: false,
+            };
+          case "auth/network-request-failed":
+          case "unavailable":
+            return {
+              showInvalidLink: false,
+              message: "Unable to verify your reset link right now. Please check your connection and try again.",
+              retryable: true,
+            };
+          case "auth/too-many-requests":
+            return {
+              showInvalidLink: false,
+              message: "Too many verification attempts. Please wait a moment and try again.",
+              retryable: true,
+            };
+          default:
+            return {
+              showInvalidLink: false,
+              message: "Unable to verify your reset link right now. Please try again.",
+              retryable: true,
+            };
+        }
+      }
+
+      const USED_RESET_CODES_STORAGE_KEY = "kirayahub_used_reset_codes_v1";
+
+      function readUsedResetCodes() {
+        try {
+          const raw = window.localStorage.getItem(USED_RESET_CODES_STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed.filter((item) => typeof item === "string") : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function isResetCredentialUsed({ oobCode, token }) {
+        const used = readUsedResetCodes();
+        if (oobCode && used.includes(`oob:${oobCode}`)) return true;
+        if (token && used.includes(`tok:${token}`)) return true;
+        return false;
+      }
+
+      function markResetCredentialUsed({ oobCode, token }) {
+        try {
+          const next = new Set(readUsedResetCodes());
+          if (oobCode) next.add(`oob:${oobCode}`);
+          if (token) next.add(`tok:${token}`);
+          const trimmed = Array.from(next).slice(-30);
+          window.localStorage.setItem(USED_RESET_CODES_STORAGE_KEY, JSON.stringify(trimmed));
+        } catch {}
+      }
+
+      const verificationAttemptedRef = { current: false };
       let verifiedResetToken = null;
       let verifiedResetTokenRef = null;
       let verifiedResetTokenExpiresAt = 0;
@@ -701,11 +848,15 @@
       let verifiedEmail = null;
       let safeContinueUrl = null;
       let isBusy = false;
+      let hasCompletedResetInSession = false;
 
       // DOM References
       const verifyingView = document.getElementById("verifying-view");
       const invalidTokenView = document.getElementById("invalid-token-view");
       const invalidTokenMessage = document.getElementById("invalid-token-message");
+      const retryVerificationView = document.getElementById("retry-verification-view");
+      const retryVerificationMessage = document.getElementById("retry-verification-message");
+      const retryVerificationBtn = document.getElementById("retry-verification-btn");
       const resetFormView = document.getElementById("reset-form-view");
       const successView = document.getElementById("success-view");
 
@@ -814,15 +965,25 @@
       function showOnlyView(viewName) {
         verifyingView.classList.add("hidden");
         invalidTokenView.classList.add("hidden");
+        if (retryVerificationView) retryVerificationView.classList.add("hidden");
         resetFormView.classList.add("hidden");
         successView.classList.add("hidden");
         if (viewName === "verifying") verifyingView.classList.remove("hidden");
         if (viewName === "invalid") invalidTokenView.classList.remove("hidden");
+        if (viewName === "retry" && retryVerificationView) retryVerificationView.classList.remove("hidden");
         if (viewName === "form") resetFormView.classList.remove("hidden");
         if (viewName === "success") {
           successView.classList.remove("hidden");
           triggerSuccessCelebration();
         }
+      }
+
+      function showRetryVerificationView(message) {
+        if (retryVerificationMessage && message) {
+          retryVerificationMessage.textContent = message;
+        }
+        setNotice(null, "");
+        showOnlyView("retry");
       }
 
       function showInvalidTokenView(message = INVALID_TOKEN_MESSAGE) {
@@ -1180,15 +1341,33 @@
         syncPasswordState();
       });
 
-      // Step 1: Validate URL email & reset token, then lock email and reveal form
-      async function initPasswordReset() {
-        const params = new URLSearchParams(window.location.search);
-        const urlEmail = (params.get("email") || "").trim();
-        const token = (params.get("token") || "").trim();
-        const mode = params.get("mode");
-        const oobCode = (params.get("oobCode") || "").trim();
-        safeContinueUrl = sanitizeContinueUrl(params.get("continueUrl"));
+      if (retryVerificationBtn) {
+        retryVerificationBtn.addEventListener("click", () => {
+          verificationAttemptedRef.current = false;
+          showOnlyView("verifying");
+          initPasswordReset();
+        });
+      }
 
+      // Step 1: Strictly verify URL oobCode / token once, keeping loading state until check finishes
+      async function initPasswordReset() {
+        if (verificationAttemptedRef.current) {
+          return;
+        }
+        verificationAttemptedRef.current = true;
+
+        showOnlyView("verifying");
+
+        const {
+          email: urlEmail,
+          token,
+          mode,
+          oobCode,
+          continueUrl,
+          autostart,
+        } = extractResetParams(window.location.search, window.location.hash);
+
+        safeContinueUrl = sanitizeContinueUrl(continueUrl);
         syncPasswordState();
 
         if (mode && mode !== "resetPassword") {
@@ -1196,14 +1375,9 @@
           return;
         }
 
-        if (urlEmail && !EMAIL_PATTERN.test(urlEmail)) {
-          showInvalidTokenView();
-          return;
-        }
-
         let resolvedEmail = urlEmail && EMAIL_PATTERN.test(urlEmail) ? urlEmail : "";
 
-        if (params.get("autostart") === "success" && !token && !oobCode) {
+        if (autostart === "success" && !token && !oobCode) {
           if (!resolvedEmail) {
             showInvalidTokenView();
             return;
@@ -1219,14 +1393,17 @@
           return;
         }
 
+        if (isResetCredentialUsed({ oobCode, token })) {
+          showInvalidTokenView("This password reset link is invalid or has already been used.");
+          return;
+        }
+
         if (!resolvedEmail && !token && !oobCode) {
           showInvalidTokenView();
           return;
         }
 
         if (token) {
-          showOnlyView("verifying");
-
           const tokenCheck = await verifyResetToken(token);
           if (!tokenCheck.valid) {
             showInvalidTokenView();
@@ -1253,7 +1430,6 @@
         }
 
         if (oobCode) {
-          if (!token) showOnlyView("verifying");
           try {
             const codeEmail = (await verifyPasswordResetCode(auth, oobCode) || "").trim();
             if (resolvedEmail && codeEmail && codeEmail.toLowerCase() !== resolvedEmail.toLowerCase()) {
@@ -1265,9 +1441,13 @@
             }
             verifiedOobCode = oobCode;
           } catch (err) {
-            const mapped = mapAuthError(err && err.code);
+            const classified = classifyResetVerificationError(err && err.code);
             verifiedOobCode = null;
-            showInvalidTokenView(mapped.message);
+            if (classified.showInvalidLink) {
+              showInvalidTokenView(classified.message);
+            } else {
+              showRetryVerificationView(classified.message);
+            }
             return;
           }
         }
@@ -1410,6 +1590,8 @@
           }
 
           const passwordUpdated = updatedAccountCount > 0 || updatedAuthPassword;
+          const usedOobCode = verifiedOobCode;
+          const usedToken = verifiedResetToken;
 
           if (passwordUpdated && verifiedResetTokenRef) {
             try {
@@ -1428,6 +1610,8 @@
 
           if (passwordUpdated) {
             const completedEmail = verifiedEmail || email;
+            hasCompletedResetInSession = true;
+            markResetCredentialUsed({ oobCode: usedOobCode, token: usedToken });
             verifiedOobCode = null;
             newPasswordInput.value = "";
             confirmPasswordInput.value = "";
@@ -1460,6 +1644,7 @@
         } catch (err) {
           const mapped = mapAuthError(err && err.code);
           if (mapped.isLinkInvalid && verifiedOobCode) {
+            markResetCredentialUsed({ oobCode: verifiedOobCode, token: verifiedResetToken });
             verifiedOobCode = null;
             showInvalidTokenView(mapped.message);
             return;
@@ -1578,8 +1763,8 @@
       })();
 
       window.addEventListener("pageshow", (event) => {
-        if (event.persisted) {
-          initPasswordReset();
+        if (event.persisted && hasCompletedResetInSession) {
+          showInvalidTokenView("This password reset link is invalid or has already been used.");
         }
       });
 
